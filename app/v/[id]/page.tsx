@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import Player from "@/components/Player";
 import ShareButton from "@/components/ShareButton";
+import ClaudeChat from "@/components/ClaudeChat";
 import { mediaUrl } from "@/lib/supabase";
 import { getVideo, toPlayer } from "@/lib/videos";
 
@@ -32,8 +33,9 @@ export default async function VideoPage({ params }: Props) {
   return (
     <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-4 px-4 py-6">
       <Link href="/" className="text-sm text-white/60">← supahack</Link>
-      <Player video={toPlayer(video)} />
+      <Player key={video.id} video={toPlayer(video)} />
       <ShareButton title={video.title} />
+      <ClaudeChat key={video.id} video={video} />
       <Link href="/crear" className="rounded-full border border-white/20 px-6 py-3 text-center text-base font-bold">
         Hacer el mío
       </Link>
