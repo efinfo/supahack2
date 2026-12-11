@@ -21,13 +21,14 @@ export default async function Home() {
         </p>
       </header>
 
+      <Link href="/como" className="rounded-full border border-white/20 px-6 py-3 text-center text-base font-bold">
+        ▶ Cómo se usa (45 segundos)
+      </Link>
+
       <Link href="/crear" className="rounded-full bg-emerald-400 px-6 py-4 text-center text-lg font-extrabold text-black">
         Hacer mi fotovideo
       </Link>
 
-      <Link href="/como" className="rounded-full border border-white/20 px-6 py-3 text-center text-base font-bold">
-        ▶ Cómo se usa (45 segundos)
-      </Link>
 
       <ol className="grid grid-cols-3 gap-2 text-center">
         {[
