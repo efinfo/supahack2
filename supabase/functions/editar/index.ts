@@ -28,7 +28,7 @@ const SCHEMA = {
         type: "object",
         properties: {
           foto: { type: "integer", description: "Número de la foto en el orden actual, empezando en 1" },
-          pie: { type: "string", description: "Pie de foto, máximo 60 caracteres; vacío si no debe llevar" },
+          pie: { type: "string", description: "Pie de foto, máximo 90 caracteres; vacío si no debe llevar" },
         },
         required: ["foto", "pie"],
         additionalProperties: false,
@@ -47,7 +47,7 @@ Recibes las fotos del fotovideo, su configuración actual y un pedido de la pers
 - Cambia solo lo que el pedido implica y deja igual lo demás. Si no pide cambiar el orden, conserva el orden; la foto 1 es la portada.
 - Músicas disponibles: cumbia (cumbia alegre, 96 bpm), fiesta (electrónica bailable, 124 bpm), tranqui (calmada, 84 bpm), tevas (pop latino, 96 bpm), happier (pop luminoso, 128 bpm), movingup (energética, 110 bpm). Usa "igual" para no cambiarla.
 - Formatos: 4:5 (feed), 1:1 (cuadrado), 16:9 (horizontal), 9:16 (vertical).
-- Los pies describen lo que se ve en cada foto; no inventes nombres ni lugares que no aparezcan.
+- Los pies dicen qué se ve y dónde. Nombra lugares, monumentos o avenidas cuando los reconozcas con seguridad o cuando la persona te los diga; confía en lo que te diga la persona sobre sus fotos.
 - Si el pedido no tiene que ver con editar el fotovideo, deja todo igual y explícalo con amabilidad en la respuesta.
 Escribe en español de México.`;
 
@@ -113,7 +113,7 @@ Deno.serve(async (req) => {
     return json({
       reply: d.respuesta.slice(0, 400),
       title: d.titulo.slice(0, 60) || actual.titulo,
-      photos: orden.map((f) => ({ path: fotosIn[f.foto - 1].path, caption: f.pie.slice(0, 80) })),
+      photos: orden.map((f) => ({ path: fotosIn[f.foto - 1].path, caption: f.pie.slice(0, 110) })),
       track: MUSICAS.includes(d.musica) ? d.musica : "igual",
       seconds: Math.min(12, Math.max(2, Math.round(d.segundos) || 6)),
       aspect: FORMATOS.includes(d.formato) ? d.formato : "4:5",

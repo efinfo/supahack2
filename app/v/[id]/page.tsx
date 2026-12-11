@@ -32,7 +32,7 @@ export default async function VideoPage({ params }: Props) {
   if (!video) notFound();
 
   return (
-    <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-4 px-4 py-6">
+    <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-4 px-4 py-6">
       <Link href="/" className="text-sm text-white/60">← supahack</Link>
       <Player key={video.id} video={toPlayer(video)} />
       <ShareButton title={video.title} />

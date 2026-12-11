@@ -59,6 +59,7 @@ export default function Crear() {
   const [beats, setBeats] = useState(6); // segundos por foto
   const [title, setTitle] = useState("");
   const [aspect, setAspect] = useState("4:5");
+  const [contexto, setContexto] = useState("");
   const [status, setStatus] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(0);
@@ -133,7 +134,7 @@ export default function Crear() {
       let finalPhotos: { path: string; caption?: string }[] = paths.map((path) => ({ path }));
       try {
         const { data, error } = await Promise.race([
-          supabase.functions.invoke("describir", { body: { id, count: paths.length } }),
+          supabase.functions.invoke("describir", { body: { id, count: paths.length, contexto: contexto.trim() || undefined } }),
           new Promise<never>((_, reject) => setTimeout(() => reject(new Error("tiempo agotado")), 50_000)),
         ]);
         if (error) throw error;
@@ -254,6 +255,13 @@ export default function Crear() {
             </button>
           ))}
         </div>
+        <input
+          value={contexto}
+          onChange={(e) => setContexto(e.target.value)}
+          maxLength={200}
+          placeholder="¿De qué son? Ej. vuelo sobre el Periférico (opcional)"
+          className="rounded-xl border border-white/15 bg-white/5 px-3 py-3 text-base outline-none placeholder:text-white/40 focus:border-emerald-400"
+        />
         <input
           value={title}
           onChange={(e) => setTitle(e.target.value)}

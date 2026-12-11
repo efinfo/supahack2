@@ -33,6 +33,7 @@ export const MOVES: ((p: number) => { s: number; x: number; y: number })[] = [
 export default function Player({ video }: { video: PlayerVideo }) {
   const [playing, setPlaying] = useState(false);
   const [idx, setIdx] = useState(0);
+  const [full, setFull] = useState(false);
   const imgs = useRef<(HTMLImageElement | null)[]>([]);
   const flash = useRef<HTMLDivElement | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
@@ -147,8 +148,12 @@ export default function Player({ video }: { video: PlayerVideo }) {
 
   return (
     <div
-      className={`relative mx-auto w-full overflow-hidden rounded-3xl bg-black shadow-2xl select-none ${video.aspect === "9:16" ? "max-w-[42vh]" : ""}`}
-      style={{ aspectRatio: ASPECTS[video.aspect ?? "4:5"] ?? "4 / 5" }}
+      className={
+        full
+          ? "fixed inset-0 z-50 overflow-hidden bg-black select-none"
+          : `relative mx-auto w-full overflow-hidden rounded-3xl bg-black shadow-2xl select-none ${video.aspect === "9:16" ? "max-w-[42vh]" : ""}`
+      }
+      style={full ? undefined : { aspectRatio: ASPECTS[video.aspect ?? "4:5"] ?? "4 / 5" }}
       onClick={playing ? stop : play}
       role="button"
       aria-label={playing ? "Detener" : "Reproducir con música"}
@@ -170,7 +175,7 @@ export default function Player({ video }: { video: PlayerVideo }) {
       <div ref={flash} className="pointer-events-none absolute inset-0 z-[3] bg-white" style={{ opacity: 0 }} />
 
       <div className="pointer-events-none absolute inset-x-0 top-0 z-[4] bg-gradient-to-b from-black/70 to-transparent p-4 pb-10">
-        <h2 className="text-xl font-extrabold leading-tight text-white drop-shadow">{video.title}</h2>
+        <h2 className="pr-40 text-xl font-extrabold leading-tight text-white drop-shadow">{video.title}</h2>
       </div>
 
       {caption ? (
@@ -178,6 +183,17 @@ export default function Player({ video }: { video: PlayerVideo }) {
           <p className="text-base font-medium text-white drop-shadow">{caption}</p>
         </div>
       ) : null}
+
+      <button
+        onClick={(e) => {
+          e.stopPropagation();
+          setFull((f) => !f);
+        }}
+        aria-label={full ? "Salir de pantalla completa" : "Pantalla completa"}
+        className="absolute right-3 top-3 z-[6] rounded-full bg-black/60 px-3 py-1.5 text-sm font-bold text-white"
+      >
+        {full ? "✕ Salir" : "⛶ Pantalla completa"}
+      </button>
 
       {!playing ? (
         <div className="absolute inset-0 z-[5] flex items-center justify-center bg-black/25">
