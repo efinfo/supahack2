@@ -24,6 +24,19 @@ async function resize(file: File): Promise<Blob> {
   );
 }
 
+// Sube un archivo con reintentos: la red puede cortar la conexión a medias.
+async function subir(path: string, body: Blob, contentType: string) {
+  let last: unknown;
+  for (let n = 0; n < 3; n++) {
+    const { error } = await supabase.storage.from("media").upload(path, body, { contentType });
+    // Si un intento anterior sí llegó, el archivo ya existe y eso cuenta como éxito.
+    if (!error || /exists|duplicate/i.test(error.message)) return;
+    last = error;
+    await new Promise((r) => setTimeout(r, 800));
+  }
+  throw last;
+}
+
 const SPEEDS = [
   { beats: 2, label: "Rápido" },
   { beats: 4, label: "Normal" },
@@ -68,8 +81,7 @@ export default function Crear() {
       const paths = await Promise.all(
         photos.map(async (p, i) => {
           const path = `${id}/${i}.jpg`;
-          const { error } = await supabase.storage.from("media").upload(path, p.blob, { contentType: "image/jpeg" });
-          if (error) throw error;
+          await subir(path, p.blob, "image/jpeg");
           return path;
         }),
       );
@@ -80,10 +92,7 @@ export default function Crear() {
         setStatus("Subiendo canción…");
         const ext = (song.name.split(".").pop() || "mp3").toLowerCase();
         audio_path = `${id}/cancion.${ext}`;
-        const { error } = await supabase.storage
-          .from("media")
-          .upload(audio_path, song, { contentType: song.type || "audio/mpeg" });
-        if (error) throw error;
+        await subir(audio_path, song, song.type || "audio/mpeg");
         bpm = 120;
       }
 
