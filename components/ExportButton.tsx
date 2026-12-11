@@ -79,11 +79,30 @@ export default function ExportButton({ video }: { video: PlayerVideo }) {
       const total = Math.min(MAX_SEGUNDOS, n * bpp * beatDur);
 
       const drawPhoto = (img: HTMLImageElement, m: { s: number; x: number; y: number }, alpha: number) => {
-        const k = Math.max(W / img.width, H / img.height) * m.s;
+        const ar = img.width / img.height;
+        const frame = W / H;
+        // Igual que en pantalla: si recortar quitaría más del 15 %, la foto va completa sobre su propio fondo.
+        const whole = 1 - Math.min(ar / frame, frame / ar) > 0.15;
         c.save();
         c.globalAlpha = alpha;
-        c.translate(W / 2 + (m.x / 100) * W, H / 2 + (m.y / 100) * H);
-        c.drawImage(img, (-img.width * k) / 2, (-img.height * k) / 2, img.width * k, img.height * k);
+        if (whole) {
+          const kb = Math.max(W / img.width, H / img.height) * 1.25;
+          c.fillStyle = "#000";
+          c.fillRect(0, 0, W, H);
+          c.save();
+          c.globalAlpha = alpha * 0.45;
+          c.filter = "blur(28px)";
+          c.drawImage(img, W / 2 - (img.width * kb) / 2, H / 2 - (img.height * kb) / 2, img.width * kb, img.height * kb);
+          c.restore();
+          c.globalAlpha = alpha;
+          const k = Math.min(W / img.width, H / img.height) * (1 + (m.s - 1.04) * 0.5);
+          c.translate(W / 2 + (m.x * 0.4 / 100) * W, H / 2 + (m.y * 0.4 / 100) * H);
+          c.drawImage(img, (-img.width * k) / 2, (-img.height * k) / 2, img.width * k, img.height * k);
+        } else {
+          const k = Math.max(W / img.width, H / img.height) * m.s;
+          c.translate(W / 2 + (m.x / 100) * W, H / 2 + (m.y / 100) * H);
+          c.drawImage(img, (-img.width * k) / 2, (-img.height * k) / 2, img.width * k, img.height * k);
+        }
         c.restore();
       };
 

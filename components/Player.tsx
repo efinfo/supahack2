@@ -35,6 +35,24 @@ export default function Player({ video }: { video: PlayerVideo }) {
   const [idx, setIdx] = useState(0);
   const [full, setFull] = useState(false);
   const imgs = useRef<(HTMLImageElement | null)[]>([]);
+  const layers = useRef<(HTMLDivElement | null)[]>([]);
+  const box = useRef<HTMLDivElement | null>(null);
+  // Fotos que no caben en el cuadro sin recortar mucho: se muestran completas sobre un fondo difuminado.
+  const [whole, setWhole] = useState<boolean[]>([]);
+  const wholeRef = useRef<boolean[]>([]);
+
+  const decide = () => {
+    const r = box.current?.getBoundingClientRect();
+    if (!r || !r.height) return;
+    const frame = r.width / r.height;
+    const next = imgs.current.map((el) => {
+      if (!el || !el.naturalWidth) return false;
+      const ar = el.naturalWidth / el.naturalHeight;
+      return 1 - Math.min(ar / frame, frame / ar) > 0.15; // el recorte quitaría más del 15 %
+    });
+    wholeRef.current = next;
+    setWhole(next);
+  };
   const flash = useRef<HTMLDivElement | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const ctxRef = useRef<AudioContext | null>(null);
@@ -87,19 +105,25 @@ export default function Player({ video }: { video: PlayerVideo }) {
       // La foto anterior sigue moviéndose mientras se desvanece, para que no se congele.
       const pm = prev >= 0 ? MOVES[prev % MOVES.length](1 + p) : null;
 
-      imgs.current.forEach((el, k) => {
-        if (!el) return;
+      // Las fotos completas se mueven menos, para no recortar caras ni orillas.
+      const tf = (k: number, mv: { s: number; x: number; y: number }) =>
+        wholeRef.current[k]
+          ? `translate(${mv.x * 0.4}%, ${mv.y * 0.4}%) scale(${1 + (mv.s - 1.04) * 0.5})`
+          : `translate(${mv.x}%, ${mv.y}%) scale(${mv.s})`;
+      layers.current.forEach((layer, k) => {
+        const el = imgs.current[k];
+        if (!layer || !el) return;
         if (k === i) {
-          el.style.zIndex = "2";
-          el.style.opacity = String(pos < 1 ? 1 : fade);
-          el.style.transform = `translate(${m.x}%, ${m.y}%) scale(${m.s})`;
+          layer.style.zIndex = "2";
+          layer.style.opacity = String(pos < 1 ? 1 : fade);
+          el.style.transform = tf(k, m);
         } else if (k === prev && pm) {
-          el.style.zIndex = "1";
-          el.style.opacity = "1";
-          el.style.transform = `translate(${pm.x}%, ${pm.y}%) scale(${pm.s})`;
+          layer.style.zIndex = "1";
+          layer.style.opacity = "1";
+          el.style.transform = tf(k, pm);
         } else {
-          el.style.zIndex = "0";
-          el.style.opacity = "0";
+          layer.style.zIndex = "0";
+          layer.style.opacity = "0";
         }
       });
       if (flash.current) flash.current.style.opacity = "0";
@@ -187,6 +211,14 @@ export default function Player({ video }: { video: PlayerVideo }) {
     };
   }, []);
 
+  // Al entrar o salir de pantalla completa cambia el cuadro: se vuelve a decidir el encuadre.
+  useEffect(() => {
+    decide();
+    window.addEventListener("resize", decide);
+    return () => window.removeEventListener("resize", decide);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [full]);
+
   const caption = video.photos[idx]?.caption;
 
   return (
@@ -198,22 +230,35 @@ export default function Player({ video }: { video: PlayerVideo }) {
       }
       style={full ? undefined : { aspectRatio: ASPECTS[video.aspect ?? "4:5"] ?? "4 / 5" }}
       onClick={playing ? stop : play}
+      ref={box}
       role="button"
       aria-label={playing ? "Detener" : "Reproducir con música"}
     >
       {video.photos.map((ph, k) => (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
+        <div
           key={ph.url}
           ref={(el) => {
-            imgs.current[k] = el;
+            layers.current[k] = el;
           }}
-          src={ph.url}
-          alt={ph.caption ?? `Foto ${k + 1}`}
-          className="absolute inset-0 h-full w-full object-cover will-change-transform"
+          className="absolute inset-0 overflow-hidden bg-black"
           style={{ opacity: k === 0 ? 1 : 0 }}
-          draggable={false}
-        />
+        >
+          {whole[k] ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={ph.url} alt="" aria-hidden className="absolute inset-0 h-full w-full scale-125 object-cover opacity-60 blur-2xl" draggable={false} />
+          ) : null}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            ref={(el) => {
+              imgs.current[k] = el;
+            }}
+            src={ph.url}
+            alt={ph.caption ?? `Foto ${k + 1}`}
+            onLoad={decide}
+            className={`absolute inset-0 h-full w-full will-change-transform ${whole[k] ? "object-contain" : "object-cover"}`}
+            draggable={false}
+          />
+        </div>
       ))}
       <div ref={flash} className="pointer-events-none absolute inset-0 z-[3] bg-white" style={{ opacity: 0 }} />
 
