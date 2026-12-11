@@ -24,6 +24,10 @@ export default async function Home() {
         Hacer mi fotovideo
       </Link>
 
+      <Link href="/como" className="rounded-full border border-white/20 px-6 py-3 text-center text-base font-bold">
+        ▶ Cómo se usa (45 segundos)
+      </Link>
+
       <MisVideos />
 
       {featured ? <Player video={toPlayer(featured)} /> : null}
