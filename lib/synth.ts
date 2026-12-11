@@ -119,7 +119,8 @@ function makeNoise(ctx: AudioContext) {
 
 // Arranca la pista en `startAt` (tiempo del AudioContext). El beat n cae
 // exactamente en startAt + n * 60 / bpm. Devuelve una función para detenerla.
-export function startSynth(ctx: AudioContext, trackId: string, startAt: number) {
+// "out" permite mandar la música a una grabación en vez de a las bocinas.
+export function startSynth(ctx: AudioContext, trackId: string, startAt: number, out?: AudioNode) {
   const track = trackById(trackId);
   const chords = CHORDS[track.id];
   const stepDur = 60 / track.bpm / 4; // semicorcheas
@@ -127,7 +128,7 @@ export function startSynth(ctx: AudioContext, trackId: string, startAt: number) 
   master.gain.value = 0.55;
   const comp = ctx.createDynamicsCompressor();
   master.connect(comp);
-  comp.connect(ctx.destination);
+  comp.connect(out ?? ctx.destination);
   const noise = makeNoise(ctx);
   let step = 0;
 

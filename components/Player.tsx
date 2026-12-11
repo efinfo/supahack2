@@ -22,7 +22,7 @@ type Clock =
   | { kind: "audio"; el: HTMLAudioElement };
 
 // Movimientos de cámara; p va de 0 a 1 durante cada foto.
-const MOVES: ((p: number) => { s: number; x: number; y: number })[] = [
+export const MOVES: ((p: number) => { s: number; x: number; y: number })[] = [
   (p) => ({ s: 1.05 + 0.15 * p, x: 0, y: 0 }),
   (p) => ({ s: 1.18, x: 4 - 8 * p, y: 0 }),
   (p) => ({ s: 1.22 - 0.15 * p, x: 0, y: 0 }),

@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import Player from "@/components/Player";
 import ShareButton from "@/components/ShareButton";
 import ClaudeChat from "@/components/ClaudeChat";
+import ExportButton from "@/components/ExportButton";
 import { mediaUrl } from "@/lib/supabase";
 import { getVideo, toPlayer } from "@/lib/videos";
 
@@ -35,6 +36,7 @@ export default async function VideoPage({ params }: Props) {
       <Link href="/" className="text-sm text-white/60">← supahack</Link>
       <Player key={video.id} video={toPlayer(video)} />
       <ShareButton title={video.title} />
+      <ExportButton key={`x-${video.id}`} video={toPlayer(video)} />
       <ClaudeChat key={video.id} video={video} />
       <Link href="/crear" className="rounded-full border border-white/20 px-6 py-3 text-center text-base font-bold">
         Hacer el mío
