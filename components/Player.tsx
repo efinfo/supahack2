@@ -48,7 +48,7 @@ export default function Player({ video }: { video: PlayerVideo }) {
     const next = imgs.current.map((el) => {
       if (!el || !el.naturalWidth) return false;
       const ar = el.naturalWidth / el.naturalHeight;
-      return 1 - Math.min(ar / frame, frame / ar) > 0.15; // el recorte quitaría más del 15 %
+      return 1 - Math.min(ar / frame, frame / ar) > 0.05; // cualquier recorte notable: mejor la foto completa
     });
     wholeRef.current = next;
     setWhole(next);
@@ -108,7 +108,7 @@ export default function Player({ video }: { video: PlayerVideo }) {
       // Las fotos completas se mueven menos, para no recortar caras ni orillas.
       const tf = (k: number, mv: { s: number; x: number; y: number }) =>
         wholeRef.current[k]
-          ? `translate(${mv.x * 0.4}%, ${mv.y * 0.4}%) scale(${1 + (mv.s - 1.04) * 0.5})`
+          ? `translate(${mv.x * 0.4}%, ${mv.y * 0.4}%) scale(${1 + (mv.s - 1.14) * 0.5})`
           : `translate(${mv.x}%, ${mv.y}%) scale(${mv.s})`;
       layers.current.forEach((layer, k) => {
         const el = imgs.current[k];
@@ -255,7 +255,7 @@ export default function Player({ video }: { video: PlayerVideo }) {
             src={ph.url}
             alt={ph.caption ?? `Foto ${k + 1}`}
             onLoad={decide}
-            className={`absolute inset-0 h-full w-full will-change-transform ${whole[k] ? "object-contain" : "object-cover"}`}
+            className={`absolute inset-0 h-full w-full will-change-transform ${whole[k] ? "object-contain" : "object-cover object-[50%_30%]"}`}
             draggable={false}
           />
         </div>

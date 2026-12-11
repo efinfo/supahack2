@@ -82,7 +82,7 @@ export default function ExportButton({ video }: { video: PlayerVideo }) {
         const ar = img.width / img.height;
         const frame = W / H;
         // Igual que en pantalla: si recortar quitaría más del 15 %, la foto va completa sobre su propio fondo.
-        const whole = 1 - Math.min(ar / frame, frame / ar) > 0.15;
+        const whole = 1 - Math.min(ar / frame, frame / ar) > 0.05;
         c.save();
         c.globalAlpha = alpha;
         if (whole) {
@@ -95,7 +95,7 @@ export default function ExportButton({ video }: { video: PlayerVideo }) {
           c.drawImage(img, W / 2 - (img.width * kb) / 2, H / 2 - (img.height * kb) / 2, img.width * kb, img.height * kb);
           c.restore();
           c.globalAlpha = alpha;
-          const k = Math.min(W / img.width, H / img.height) * (1 + (m.s - 1.04) * 0.5);
+          const k = Math.min(W / img.width, H / img.height) * (1 + (m.s - 1.14) * 0.5);
           c.translate(W / 2 + (m.x * 0.4 / 100) * W, H / 2 + (m.y * 0.4 / 100) * H);
           c.drawImage(img, (-img.width * k) / 2, (-img.height * k) / 2, img.width * k, img.height * k);
         } else {
