@@ -32,15 +32,20 @@ export default async function VideoPage({ params }: Props) {
   if (!video) notFound();
 
   return (
-    <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-4 px-4 py-6">
+    <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-4 px-4 py-6">
       <Link href="/" className="text-sm text-white/60">← supahack</Link>
-      <Player key={video.id} video={toPlayer(video)} />
-      <ShareButton title={video.title} />
-      <ExportButton key={`x-${video.id}`} video={toPlayer(video)} />
-      <ClaudeChat key={video.id} video={video} />
-      <Link href="/crear" className="rounded-full border border-white/20 px-6 py-3 text-center text-base font-bold">
-        Hacer el mío
-      </Link>
+      {/* En pantallas anchas: video a la izquierda, acciones y Claude a la derecha. */}
+      <div className="grid gap-4 md:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] md:items-start">
+        <Player key={video.id} video={toPlayer(video)} />
+        <div className="flex flex-col gap-4">
+          <ShareButton title={video.title} />
+          <ExportButton key={`x-${video.id}`} video={toPlayer(video)} />
+          <ClaudeChat key={`c-${video.id}`} video={video} />
+          <Link href="/crear" className="rounded-full border border-white/20 px-6 py-3 text-center text-base font-bold">
+            Hacer el mío
+          </Link>
+        </div>
+      </div>
     </main>
   );
 }
