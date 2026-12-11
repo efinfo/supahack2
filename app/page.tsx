@@ -1,12 +1,13 @@
 import Link from "next/link";
 import Player from "@/components/Player";
 import MisVideos from "@/components/MisVideos";
-import { getFeatured, toPlayer } from "@/lib/videos";
+import { getFeatured, getRecientes, toPlayer } from "@/lib/videos";
+import { mediaUrl } from "@/lib/supabase";
 
 export const dynamic = "force-dynamic";
 
 export default async function Home() {
-  const featured = await getFeatured();
+  const [featured, recientes] = await Promise.all([getFeatured(), getRecientes()]);
 
   return (
     <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-5 px-4 py-6">
@@ -29,6 +30,23 @@ export default async function Home() {
       </Link>
 
       <MisVideos />
+
+      {recientes.length > 0 ? (
+        <section className="flex flex-col gap-3">
+          <h2 className="text-lg font-bold">Biblioteca de fotovideos</h2>
+          <div className="grid grid-cols-3 gap-2">
+            {recientes.map((v) => (
+              <Link key={v.id} href={`/v/${v.id}`} className="relative aspect-square overflow-hidden rounded-xl bg-white/5">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={mediaUrl(v.photos[0].path)} alt={v.title} loading="lazy" className="h-full w-full object-cover" />
+                <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 to-transparent p-1.5 pt-5 text-[11px] font-semibold leading-tight">
+                  {v.title}
+                </span>
+              </Link>
+            ))}
+          </div>
+        </section>
+      ) : null}
 
       {featured ? <Player video={toPlayer(featured)} /> : null}
 

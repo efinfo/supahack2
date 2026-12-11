@@ -28,3 +28,13 @@ export async function getFeatured(): Promise<VideoRow | null> {
     .maybeSingle();
   return (data as VideoRow | null) ?? null;
 }
+
+// Los fotovideos más recientes, para la biblioteca de la página de inicio.
+export async function getRecientes(limit = 30): Promise<VideoRow[]> {
+  const { data } = await supabase
+    .from("videos")
+    .select("*")
+    .order("created_at", { ascending: false })
+    .limit(limit);
+  return (data as VideoRow[] | null) ?? [];
+}

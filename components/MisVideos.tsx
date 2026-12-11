@@ -29,7 +29,7 @@ export default function MisVideos() {
 
   return (
     <section className="flex flex-col gap-3">
-      <h2 className="text-lg font-bold">Mis fotovideos</h2>
+      <h2 className="text-lg font-bold">Hechos en este dispositivo</h2>
       <div className="grid grid-cols-3 gap-2">
         {list.map((v) => (
           <Link key={v.id} href={`/v/${v.id}`} className="relative aspect-square overflow-hidden rounded-xl bg-white/5">
