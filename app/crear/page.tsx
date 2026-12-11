@@ -1,0 +1,185 @@
+"use client";
+
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import Link from "next/link";
+import { supabase } from "@/lib/supabase";
+import { TRACKS, trackById } from "@/lib/synth";
+
+const MAX_FOTOS = 8;
+
+type Picked = { blob: Blob; preview: string };
+
+// Reduce la foto a máximo 1600 px y la convierte a JPEG antes de subirla.
+async function resize(file: File): Promise<Blob> {
+  const bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
+  const scale = Math.min(1, 1600 / Math.max(bitmap.width, bitmap.height));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.round(bitmap.width * scale);
+  canvas.height = Math.round(bitmap.height * scale);
+  canvas.getContext("2d")!.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  bitmap.close();
+  return new Promise((resolve, reject) =>
+    canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("No se pudo leer la foto"))), "image/jpeg", 0.85),
+  );
+}
+
+const SPEEDS = [
+  { beats: 2, label: "Rápido" },
+  { beats: 4, label: "Normal" },
+  { beats: 8, label: "Lento" },
+];
+
+export default function Crear() {
+  const router = useRouter();
+  const [photos, setPhotos] = useState<Picked[]>([]);
+  const [track, setTrack] = useState(TRACKS[0].id);
+  const [song, setSong] = useState<File | null>(null);
+  const [beats, setBeats] = useState(4);
+  const [title, setTitle] = useState("");
+  const [status, setStatus] = useState("");
+  const [error, setError] = useState("");
+  const busy = status !== "";
+
+  const onPhotos = async (files: FileList | null) => {
+    if (!files) return;
+    setError("");
+    const room = MAX_FOTOS - photos.length;
+    const list = Array.from(files).slice(0, room);
+    const added: Picked[] = [];
+    for (const f of list) {
+      try {
+        const blob = await resize(f);
+        added.push({ blob, preview: URL.createObjectURL(blob) });
+      } catch {
+        setError("Una de las fotos no se pudo leer; prueba con otra.");
+      }
+    }
+    setPhotos((prev) => [...prev, ...added]);
+  };
+
+  const remove = (k: number) => setPhotos((prev) => prev.filter((_, i) => i !== k));
+
+  const create = async () => {
+    setError("");
+    try {
+      const id = crypto.randomUUID();
+      setStatus("Subiendo fotos…");
+      const paths = await Promise.all(
+        photos.map(async (p, i) => {
+          const path = `${id}/${i}.jpg`;
+          const { error } = await supabase.storage.from("media").upload(path, p.blob, { contentType: "image/jpeg" });
+          if (error) throw error;
+          return path;
+        }),
+      );
+
+      let audio_path: string | null = null;
+      let bpm = trackById(track).bpm;
+      if (song) {
+        setStatus("Subiendo canción…");
+        const ext = (song.name.split(".").pop() || "mp3").toLowerCase();
+        audio_path = `${id}/cancion.${ext}`;
+        const { error } = await supabase.storage
+          .from("media")
+          .upload(audio_path, song, { contentType: song.type || "audio/mpeg" });
+        if (error) throw error;
+        bpm = 120;
+      }
+
+      setStatus("Armando tu fotovideo…");
+      const { error } = await supabase.from("videos").insert({
+        id,
+        title: title.trim() || "Mi fotovideo",
+        photos: paths.map((path) => ({ path })),
+        track: song ? "propia" : track,
+        audio_path,
+        bpm,
+        beats_per_photo: beats,
+      });
+      if (error) throw error;
+      router.push(`/v/${id}`);
+    } catch (e) {
+      setStatus("");
+      setError(e instanceof Error ? e.message : "Algo falló; intenta de nuevo.");
+    }
+  };
+
+  return (
+    <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-6 px-4 py-6">
+      <Link href="/" className="text-sm text-white/60">← supahack</Link>
+
+      <section className="flex flex-col gap-3">
+        <h2 className="text-lg font-bold">1. Tus fotos</h2>
+        <div className="grid grid-cols-4 gap-2">
+          {photos.map((p, k) => (
+            <button key={p.preview} onClick={() => remove(k)} className="relative aspect-square overflow-hidden rounded-xl" aria-label={`Quitar foto ${k + 1}`}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={p.preview} alt="" className="h-full w-full object-cover" />
+              <span className="absolute right-1 top-1 rounded-full bg-black/70 px-1.5 text-xs">✕</span>
+            </button>
+          ))}
+          {photos.length < MAX_FOTOS ? (
+            <label className="flex aspect-square cursor-pointer items-center justify-center rounded-xl border-2 border-dashed border-white/30 text-3xl text-white/60">
+              +
+              <input type="file" accept="image/*" multiple className="hidden" onChange={(e) => { onPhotos(e.target.files); e.target.value = ""; }} />
+            </label>
+          ) : null}
+        </div>
+        <p className="text-sm text-white/50">Hasta {MAX_FOTOS} fotos. Toca una para quitarla.</p>
+      </section>
+
+      <section className="flex flex-col gap-3">
+        <h2 className="text-lg font-bold">2. La música</h2>
+        <div className="grid grid-cols-3 gap-2">
+          {TRACKS.map((t) => (
+            <button
+              key={t.id}
+              onClick={() => { setTrack(t.id); setSong(null); }}
+              className={`rounded-xl border px-2 py-3 text-sm font-semibold ${!song && track === t.id ? "border-emerald-400 bg-emerald-400/15" : "border-white/15 bg-white/5"}`}
+            >
+              <span className="block text-2xl">{t.emoji}</span>
+              {t.name}
+            </button>
+          ))}
+        </div>
+        <label className={`cursor-pointer rounded-xl border px-3 py-3 text-center text-sm font-semibold ${song ? "border-emerald-400 bg-emerald-400/15" : "border-white/15 bg-white/5"}`}>
+          {song ? `🎵 ${song.name}` : "O sube tu canción"}
+          <input type="file" accept="audio/*" className="hidden" onChange={(e) => setSong(e.target.files?.[0] ?? null)} />
+        </label>
+      </section>
+
+      <section className="flex flex-col gap-3">
+        <h2 className="text-lg font-bold">3. El ritmo</h2>
+        <div className="grid grid-cols-3 gap-2">
+          {SPEEDS.map((s) => (
+            <button
+              key={s.beats}
+              onClick={() => setBeats(s.beats)}
+              className={`rounded-xl border px-2 py-3 text-sm font-semibold ${beats === s.beats ? "border-emerald-400 bg-emerald-400/15" : "border-white/15 bg-white/5"}`}
+            >
+              {s.label}
+            </button>
+          ))}
+        </div>
+        <input
+          value={title}
+          onChange={(e) => setTitle(e.target.value)}
+          maxLength={80}
+          placeholder="Título (opcional)"
+          className="rounded-xl border border-white/15 bg-white/5 px-3 py-3 text-base outline-none placeholder:text-white/40 focus:border-emerald-400"
+        />
+      </section>
+
+      {error ? <p className="rounded-xl bg-red-500/15 px-3 py-2 text-sm text-red-300">{error}</p> : null}
+
+      <button
+        onClick={create}
+        disabled={busy || photos.length === 0}
+        className="rounded-full bg-emerald-400 px-6 py-4 text-lg font-extrabold text-black disabled:opacity-40"
+      >
+        {busy ? status : "Hacer mi fotovideo"}
+      </button>
+    </main>
+  );
+}

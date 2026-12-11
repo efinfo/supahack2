@@ -1,0 +1,174 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { startSynth } from "@/lib/synth";
+
+export type PlayerVideo = {
+  title: string;
+  photos: { url: string; caption?: string }[];
+  track: string;
+  bpm: number;
+  beatOffset: number;
+  beatsPerPhoto: number;
+  audioUrl?: string | null;
+};
+
+type Clock =
+  | { kind: "synth"; ctx: AudioContext; startAt: number; stop: () => void }
+  | { kind: "audio"; el: HTMLAudioElement };
+
+// Movimientos de cámara; p va de 0 a 1 durante cada foto.
+const MOVES: ((p: number) => { s: number; x: number; y: number })[] = [
+  (p) => ({ s: 1.05 + 0.15 * p, x: 0, y: 0 }),
+  (p) => ({ s: 1.18, x: 4 - 8 * p, y: 0 }),
+  (p) => ({ s: 1.22 - 0.15 * p, x: 0, y: 0 }),
+  (p) => ({ s: 1.18, x: -4 + 8 * p, y: 0 }),
+  (p) => ({ s: 1.18, x: 0, y: 4 - 8 * p }),
+];
+
+export default function Player({ video }: { video: PlayerVideo }) {
+  const [playing, setPlaying] = useState(false);
+  const [idx, setIdx] = useState(0);
+  const imgs = useRef<(HTMLImageElement | null)[]>([]);
+  const flash = useRef<HTMLDivElement | null>(null);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const ctxRef = useRef<AudioContext | null>(null);
+  const clock = useRef<Clock | null>(null);
+
+  const n = video.photos.length;
+  const bpp = video.beatsPerPhoto;
+
+  useEffect(() => {
+    let raf = 0;
+    let last = -1;
+    const t0 = performance.now();
+    const beatDur = 60 / video.bpm;
+
+    const tick = () => {
+      const c = clock.current;
+      let t: number;
+      if (c?.kind === "synth") t = c.ctx.currentTime - c.startAt;
+      else if (c?.kind === "audio") t = c.el.currentTime - video.beatOffset;
+      else t = (performance.now() - t0) / 1000; // vista previa sin sonido
+      if (t < 0) t = 0;
+
+      const beat = t / beatDur;
+      const pos = beat / bpp;
+      const i = Math.floor(pos) % n;
+      const p = pos - Math.floor(pos);
+      const frac = beat - Math.floor(beat);
+      const pulse = Math.exp(-6 * frac) * 0.045; // golpe en cada beat
+      const m = MOVES[i % MOVES.length](p);
+
+      imgs.current.forEach((el, k) => {
+        if (!el) return;
+        if (k === i) {
+          el.style.opacity = "1";
+          el.style.transform = `translate(${m.x}%, ${m.y}%) scale(${m.s + pulse})`;
+        } else {
+          el.style.opacity = "0";
+        }
+      });
+      if (flash.current) {
+        flash.current.style.opacity = String(Math.max(0, 0.5 - p * bpp));
+      }
+      if (i !== last) {
+        last = i;
+        setIdx(i);
+      }
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [video, playing, n, bpp]);
+
+  const stop = () => {
+    const c = clock.current;
+    if (c?.kind === "synth") c.stop();
+    if (c?.kind === "audio") c.el.pause();
+    clock.current = null;
+    setPlaying(false);
+  };
+
+  const play = async () => {
+    try {
+      if (video.audioUrl && audioRef.current) {
+        const el = audioRef.current;
+        el.currentTime = 0;
+        await el.play();
+        clock.current = { kind: "audio", el };
+      } else {
+        const Ctx: typeof AudioContext =
+          window.AudioContext ||
+          (window as unknown as { webkitAudioContext: typeof AudioContext })
+            .webkitAudioContext;
+        const ctx = ctxRef.current ?? new Ctx();
+        ctxRef.current = ctx;
+        await ctx.resume();
+        const startAt = ctx.currentTime + 0.12;
+        const stopSynth = startSynth(ctx, video.track, startAt);
+        clock.current = { kind: "synth", ctx, startAt, stop: stopSynth };
+      }
+      setPlaying(true);
+    } catch {
+      clock.current = null;
+      setPlaying(false);
+    }
+  };
+
+  // Al salir de la página, que no se quede sonando.
+  useEffect(() => () => {
+    const c = clock.current;
+    if (c?.kind === "synth") c.stop();
+    if (c?.kind === "audio") c.el.pause();
+  }, []);
+
+  const caption = video.photos[idx]?.caption;
+
+  return (
+    <div
+      className="relative w-full aspect-[3/4] max-h-[72vh] overflow-hidden rounded-3xl bg-black shadow-2xl select-none"
+      onClick={playing ? stop : play}
+      role="button"
+      aria-label={playing ? "Detener" : "Reproducir con música"}
+    >
+      {video.photos.map((ph, k) => (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          key={ph.url}
+          ref={(el) => {
+            imgs.current[k] = el;
+          }}
+          src={ph.url}
+          alt={ph.caption ?? `Foto ${k + 1}`}
+          className="absolute inset-0 h-full w-full object-cover will-change-transform"
+          style={{ opacity: k === 0 ? 1 : 0 }}
+          draggable={false}
+        />
+      ))}
+      <div ref={flash} className="pointer-events-none absolute inset-0 bg-white" style={{ opacity: 0 }} />
+
+      <div className="pointer-events-none absolute inset-x-0 top-0 bg-gradient-to-b from-black/70 to-transparent p-4 pb-10">
+        <h2 className="text-xl font-extrabold leading-tight text-white drop-shadow">{video.title}</h2>
+      </div>
+
+      {caption ? (
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 to-transparent p-4 pt-10">
+          <p className="text-base font-medium text-white drop-shadow">{caption}</p>
+        </div>
+      ) : null}
+
+      {!playing ? (
+        <div className="absolute inset-0 flex items-center justify-center bg-black/25">
+          <span className="flex items-center gap-2 rounded-full bg-white px-6 py-3 text-base font-bold text-black shadow-xl">
+            ▶ Tocar con música
+          </span>
+        </div>
+      ) : null}
+
+      {video.audioUrl ? (
+        <audio ref={audioRef} src={video.audioUrl} loop playsInline preload="auto" />
+      ) : null}
+    </div>
+  );
+}
