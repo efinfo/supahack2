@@ -173,12 +173,33 @@ export default function Crear() {
   };
 
   return (
-    <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-6 px-4 py-6">
+    <main className="mx-auto flex w-full max-w-xl flex-1 flex-col gap-4 px-4 py-6">
       <Link href="/" className="text-sm text-white/60">← supahack</Link>
 
-      <section className="flex flex-col gap-3">
-        <h2 className="text-lg font-bold">1. Tus fotos</h2>
-        <div className="grid grid-cols-4 gap-2">
+      {/* Primero lo que le da sentido al fotovideo: título y de qué son las fotos. */}
+      <section className="flex flex-col gap-2">
+        <input
+          value={title}
+          onChange={(e) => setTitle(e.target.value)}
+          maxLength={80}
+          placeholder="Título (si lo dejas vacío, lo pone Claude)"
+          className="rounded-xl border border-white/15 bg-white/5 px-3 py-3 text-base font-semibold outline-none placeholder:font-normal placeholder:text-white/40 focus:border-emerald-400"
+        />
+        <input
+          value={contexto}
+          onChange={(e) => setContexto(e.target.value)}
+          maxLength={200}
+          placeholder="¿De qué son? Ej. vuelo sobre el Periférico y Chapultepec"
+          className="rounded-xl border border-white/15 bg-white/5 px-3 py-3 text-base outline-none placeholder:text-white/40 focus:border-emerald-400"
+        />
+      </section>
+
+      <details open className="group flex flex-col gap-3 rounded-2xl border border-white/10 bg-white/5 p-3">
+        <summary className="flex cursor-pointer list-none items-center justify-between text-lg font-bold [&::-webkit-details-marker]:hidden">
+          <span>1. Tus fotos</span>
+          <span className="flex items-center gap-2 text-sm font-normal text-white/60">{photos.length} de {MAX_FOTOS}<span className="transition-transform group-open:rotate-180">▾</span></span>
+        </summary>
+        <div className="mt-3 grid grid-cols-4 gap-2">
           {photos.map((p, k) => (
             <div key={p.preview} className="flex flex-col gap-1">
               <div className={`relative aspect-square overflow-hidden rounded-xl ${k === 0 ? "ring-2 ring-emerald-400" : ""}`}>
@@ -201,17 +222,20 @@ export default function Crear() {
           ) : null}
         </div>
         {loading > 0 ? (
-          <p className="animate-pulse rounded-xl bg-emerald-400/15 px-3 py-2 text-sm font-semibold text-emerald-300">
+          <p className="mt-2 animate-pulse rounded-xl bg-emerald-400/15 px-3 py-2 text-sm font-semibold text-emerald-300">
             Preparando {loading} foto{loading === 1 ? "" : "s"}… si están en iCloud puede tardar un poco.
           </p>
         ) : (
-          <p className="text-sm text-white/50">Hasta {MAX_FOTOS} fotos. La 1 es la portada; muévelas con ◀ ▶.</p>
+          <p className="mt-2 text-sm text-white/50">Hasta {MAX_FOTOS} fotos. La 1 es la portada; muévelas con ◀ ▶.</p>
         )}
-      </section>
+      </details>
 
-      <section className="flex flex-col gap-3">
-        <h2 className="text-lg font-bold">2. La música</h2>
-        <div className="grid grid-cols-3 gap-2">
+      <details className="group flex flex-col gap-3 rounded-2xl border border-white/10 bg-white/5 p-3">
+        <summary className="flex cursor-pointer list-none items-center justify-between text-lg font-bold [&::-webkit-details-marker]:hidden">
+          <span>2. La música</span>
+          <span className="flex items-center gap-2 text-sm font-normal text-white/60">{song ? song.name.slice(0, 18) : trackById(track).name}<span className="transition-transform group-open:rotate-180">▾</span></span>
+        </summary>
+        <div className="mt-3 grid grid-cols-3 gap-2">
           {TRACKS.map((t) => (
             <button
               key={t.id}
@@ -223,15 +247,18 @@ export default function Crear() {
             </button>
           ))}
         </div>
-        <label className={`cursor-pointer rounded-xl border px-3 py-3 text-center text-sm font-semibold ${song ? "border-emerald-400 bg-emerald-400/15" : "border-white/15 bg-white/5"}`}>
+        <label className={`mt-2 block cursor-pointer rounded-xl border px-3 py-3 text-center text-sm font-semibold ${song ? "border-emerald-400 bg-emerald-400/15" : "border-white/15 bg-white/5"}`}>
           {song ? `🎵 ${song.name}` : "O sube tu canción"}
           <input type="file" accept="audio/*" className="hidden" onChange={(e) => setSong(e.target.files?.[0] ?? null)} />
         </label>
-      </section>
+      </details>
 
-      <section className="flex flex-col gap-3">
-        <h2 className="text-lg font-bold">3. El ritmo</h2>
-        <div className="grid grid-cols-3 gap-2">
+      <details className="group flex flex-col gap-3 rounded-2xl border border-white/10 bg-white/5 p-3">
+        <summary className="flex cursor-pointer list-none items-center justify-between text-lg font-bold [&::-webkit-details-marker]:hidden">
+          <span>3. El ritmo</span>
+          <span className="flex items-center gap-2 text-sm font-normal text-white/60">{beats} s por foto<span className="transition-transform group-open:rotate-180">▾</span></span>
+        </summary>
+        <div className="mt-3 grid grid-cols-3 gap-2">
           {SPEEDS.map((s) => (
             <button
               key={s.beats}
@@ -242,8 +269,14 @@ export default function Crear() {
             </button>
           ))}
         </div>
-        <h2 className="text-lg font-bold">4. El formato</h2>
-        <div className="grid grid-cols-4 gap-2">
+      </details>
+
+      <details className="group flex flex-col gap-3 rounded-2xl border border-white/10 bg-white/5 p-3">
+        <summary className="flex cursor-pointer list-none items-center justify-between text-lg font-bold [&::-webkit-details-marker]:hidden">
+          <span>4. El formato</span>
+          <span className="flex items-center gap-2 text-sm font-normal text-white/60">{aspect}<span className="transition-transform group-open:rotate-180">▾</span></span>
+        </summary>
+        <div className="mt-3 grid grid-cols-4 gap-2">
           {FORMATOS.map((f) => (
             <button
               key={f.id}
@@ -255,21 +288,7 @@ export default function Crear() {
             </button>
           ))}
         </div>
-        <input
-          value={contexto}
-          onChange={(e) => setContexto(e.target.value)}
-          maxLength={200}
-          placeholder="¿De qué son? Ej. vuelo sobre el Periférico (opcional)"
-          className="rounded-xl border border-white/15 bg-white/5 px-3 py-3 text-base outline-none placeholder:text-white/40 focus:border-emerald-400"
-        />
-        <input
-          value={title}
-          onChange={(e) => setTitle(e.target.value)}
-          maxLength={80}
-          placeholder="Título (opcional)"
-          className="rounded-xl border border-white/15 bg-white/5 px-3 py-3 text-base outline-none placeholder:text-white/40 focus:border-emerald-400"
-        />
-      </section>
+      </details>
 
       {error ? <p className="rounded-xl bg-red-500/15 px-3 py-2 text-sm text-red-300">{error}</p> : null}
 
