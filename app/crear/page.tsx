@@ -3,8 +3,16 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { supabase } from "@/lib/supabase";
+import { supabase, mediaUrl } from "@/lib/supabase";
 import { TRACKS, trackById } from "@/lib/synth";
+import { recordarVideo } from "@/components/MisVideos";
+
+const FORMATOS = [
+  { id: "4:5", label: "4:5", hint: "Feed" },
+  { id: "1:1", label: "1:1", hint: "Cuadrado" },
+  { id: "16:9", label: "16:9", hint: "Horizontal" },
+  { id: "9:16", label: "9:16", hint: "Vertical" },
+];
 
 const MAX_FOTOS = 8;
 
@@ -50,6 +58,7 @@ export default function Crear() {
   const [song, setSong] = useState<File | null>(null);
   const [beats, setBeats] = useState(6); // segundos por foto
   const [title, setTitle] = useState("");
+  const [aspect, setAspect] = useState("4:5");
   const [status, setStatus] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(0);
@@ -75,6 +84,16 @@ export default function Crear() {
   };
 
   const remove = (k: number) => setPhotos((prev) => prev.filter((_, i) => i !== k));
+
+  // Mueve una foto un lugar; la primera es la portada.
+  const move = (k: number, d: number) =>
+    setPhotos((prev) => {
+      const j = k + d;
+      if (j < 0 || j >= prev.length) return prev;
+      const next = [...prev];
+      [next[k], next[j]] = [next[j], next[k]];
+      return next;
+    });
 
   const create = async () => {
     setError("");
@@ -108,7 +127,7 @@ export default function Crear() {
         bpm = 120;
       }
 
-      // Claude ve las fotos y propone título, orden y pies. Si falla, el fotovideo sale igual.
+      // Claude ve las fotos y propone título y pies; el orden lo decide quien las eligió.
       setStatus("Claude está viendo tus fotos…");
       let finalTitle = title.trim();
       let finalPhotos: { path: string; caption?: string }[] = paths.map((path) => ({ path }));
@@ -121,7 +140,10 @@ export default function Crear() {
         const ai = data as { title: string; photos: { index: number; caption: string }[] };
         if (!finalTitle && ai.title) finalTitle = ai.title;
         if (Array.isArray(ai.photos) && ai.photos.length === paths.length) {
-          finalPhotos = ai.photos.map((p) => ({ path: paths[p.index], caption: p.caption || undefined }));
+          finalPhotos = paths.map((path, i) => ({
+            path,
+            caption: ai.photos.find((p) => p.index === i)?.caption || undefined,
+          }));
         }
       } catch (e) {
         console.warn("Claude no pudo describir las fotos:", e);
@@ -136,10 +158,12 @@ export default function Crear() {
         audio_path,
         bpm,
         beat_offset,
+        aspect,
         // Segundos por foto convertidos a compases completos de 4 pulsos, para cortar en el beat.
         beats_per_photo: Math.max(4, Math.round((beats * bpm) / 60 / 4) * 4),
       });
       if (error) throw error;
+      recordarVideo({ id, title: finalTitle || "Mi fotovideo", cover: mediaUrl(paths[0]) });
       router.push(`/v/${id}`);
     } catch (e) {
       setStatus("");
@@ -155,11 +179,18 @@ export default function Crear() {
         <h2 className="text-lg font-bold">1. Tus fotos</h2>
         <div className="grid grid-cols-4 gap-2">
           {photos.map((p, k) => (
-            <button key={p.preview} onClick={() => remove(k)} className="relative aspect-square overflow-hidden rounded-xl" aria-label={`Quitar foto ${k + 1}`}>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={p.preview} alt="" className="h-full w-full object-cover" />
-              <span className="absolute right-1 top-1 rounded-full bg-black/70 px-1.5 text-xs">✕</span>
-            </button>
+            <div key={p.preview} className="flex flex-col gap-1">
+              <div className={`relative aspect-square overflow-hidden rounded-xl ${k === 0 ? "ring-2 ring-emerald-400" : ""}`}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={p.preview} alt="" className="h-full w-full object-cover" />
+                <span className="absolute left-1 top-1 rounded-full bg-black/75 px-1.5 text-xs font-bold">{k === 0 ? "1 · Portada" : k + 1}</span>
+                <button onClick={() => remove(k)} aria-label={`Quitar foto ${k + 1}`} className="absolute right-1 top-1 rounded-full bg-black/75 px-1.5 text-xs">✕</button>
+              </div>
+              <div className="grid grid-cols-2 gap-1">
+                <button onClick={() => move(k, -1)} disabled={k === 0} aria-label={`Mover foto ${k + 1} antes`} className="rounded-lg bg-white/10 py-1 text-sm disabled:opacity-25">◀</button>
+                <button onClick={() => move(k, 1)} disabled={k === photos.length - 1} aria-label={`Mover foto ${k + 1} después`} className="rounded-lg bg-white/10 py-1 text-sm disabled:opacity-25">▶</button>
+              </div>
+            </div>
           ))}
           {photos.length < MAX_FOTOS ? (
             <label className="flex aspect-square cursor-pointer items-center justify-center rounded-xl border-2 border-dashed border-white/30 text-3xl text-white/60">
@@ -173,7 +204,7 @@ export default function Crear() {
             Preparando {loading} foto{loading === 1 ? "" : "s"}… si están en iCloud puede tardar un poco.
           </p>
         ) : (
-          <p className="text-sm text-white/50">Hasta {MAX_FOTOS} fotos. Toca una para quitarla.</p>
+          <p className="text-sm text-white/50">Hasta {MAX_FOTOS} fotos. La 1 es la portada; muévelas con ◀ ▶.</p>
         )}
       </section>
 
@@ -207,6 +238,19 @@ export default function Crear() {
               className={`rounded-xl border px-2 py-3 text-sm font-semibold ${beats === s.beats ? "border-emerald-400 bg-emerald-400/15" : "border-white/15 bg-white/5"}`}
             >
               {s.label}
+            </button>
+          ))}
+        </div>
+        <h2 className="text-lg font-bold">4. El formato</h2>
+        <div className="grid grid-cols-4 gap-2">
+          {FORMATOS.map((f) => (
+            <button
+              key={f.id}
+              onClick={() => setAspect(f.id)}
+              className={`rounded-xl border px-1 py-2 text-sm font-semibold ${aspect === f.id ? "border-emerald-400 bg-emerald-400/15" : "border-white/15 bg-white/5"}`}
+            >
+              {f.label}
+              <span className="block text-[11px] font-normal text-white/50">{f.hint}</span>
             </button>
           ))}
         </div>

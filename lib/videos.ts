@@ -8,6 +8,7 @@ export const toPlayer = (v: VideoRow): PlayerVideo => ({
   bpm: Number(v.bpm),
   beatOffset: Number(v.beat_offset),
   beatsPerPhoto: v.beats_per_photo,
+  aspect: v.aspect ?? "4:5",
   audioUrl: v.audio_path ? mediaUrl(v.audio_path) : null,
 });
 

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import Player from "@/components/Player";
+import MisVideos from "@/components/MisVideos";
 import { getFeatured, toPlayer } from "@/lib/videos";
 
 export const dynamic = "force-dynamic";
@@ -22,6 +23,8 @@ export default async function Home() {
       <Link href="/crear" className="rounded-full bg-emerald-400 px-6 py-4 text-center text-lg font-extrabold text-black">
         Hacer mi fotovideo
       </Link>
+
+      <MisVideos />
 
       {featured ? <Player video={toPlayer(featured)} /> : null}
 

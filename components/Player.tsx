@@ -11,7 +11,11 @@ export type PlayerVideo = {
   beatOffset: number;
   beatsPerPhoto: number;
   audioUrl?: string | null;
+  aspect?: string;
 };
+
+// Formatos de salida: ancho/alto del cuadro.
+const ASPECTS: Record<string, string> = { "16:9": "16 / 9", "1:1": "1 / 1", "4:5": "4 / 5", "9:16": "9 / 16" };
 
 type Clock =
   | { kind: "synth"; ctx: AudioContext; startAt: number; stop: () => void }
@@ -135,7 +139,8 @@ export default function Player({ video }: { video: PlayerVideo }) {
 
   return (
     <div
-      className="relative w-full aspect-[3/4] max-h-[72vh] overflow-hidden rounded-3xl bg-black shadow-2xl select-none"
+      className={`relative mx-auto w-full overflow-hidden rounded-3xl bg-black shadow-2xl select-none ${video.aspect === "9:16" ? "max-w-[42vh]" : ""}`}
+      style={{ aspectRatio: ASPECTS[video.aspect ?? "4:5"] ?? "4 / 5" }}
       onClick={playing ? stop : play}
       role="button"
       aria-label={playing ? "Detener" : "Reproducir con música"}

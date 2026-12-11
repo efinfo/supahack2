@@ -22,6 +22,7 @@ export type VideoRow = {
   bpm: number;
   beat_offset: number;
   beats_per_photo: number;
+  aspect: string;
   featured: boolean;
   created_at: string;
 };
