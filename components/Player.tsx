@@ -23,11 +23,11 @@ type Clock =
 
 // Movimientos de cámara; p va de 0 a 1 durante cada foto.
 export const MOVES: ((p: number) => { s: number; x: number; y: number })[] = [
-  (p) => ({ s: 1.05 + 0.15 * p, x: 0, y: 0 }),
-  (p) => ({ s: 1.18, x: 4 - 8 * p, y: 0 }),
-  (p) => ({ s: 1.22 - 0.15 * p, x: 0, y: 0 }),
-  (p) => ({ s: 1.18, x: -4 + 8 * p, y: 0 }),
-  (p) => ({ s: 1.18, x: 0, y: 4 - 8 * p }),
+  (p) => ({ s: 1.04 + 0.1 * p, x: 0, y: 0 }),
+  (p) => ({ s: 1.12, x: 2.5 - 5 * p, y: 0 }),
+  (p) => ({ s: 1.14 - 0.1 * p, x: 0, y: 0 }),
+  (p) => ({ s: 1.12, x: -2.5 + 5 * p, y: 0 }),
+  (p) => ({ s: 1.12, x: 0, y: 2.5 - 5 * p }),
 ];
 
 export default function Player({ video }: { video: PlayerVideo }) {
@@ -46,13 +46,21 @@ export default function Player({ video }: { video: PlayerVideo }) {
     let raf = 0;
     let last = -1;
     const t0 = performance.now();
+    let vueltas = 0; // segundos acumulados cada vez que la canción vuelve a empezar
+    let prevAudio = 0;
     const beatDur = 60 / video.bpm;
 
     const tick = () => {
       const c = clock.current;
       let t: number;
       if (c?.kind === "synth") t = c.ctx.currentTime - c.startAt;
-      else if (c?.kind === "audio") t = c.el.currentTime - video.beatOffset;
+      else if (c?.kind === "audio") {
+        // Cuando la canción se repite, el reloj no regresa: las fotos siguen su curso.
+        const now = c.el.currentTime;
+        if (now + 1 < prevAudio) vueltas += Math.round(prevAudio / beatDur) * beatDur;
+        prevAudio = now;
+        t = vueltas + now - video.beatOffset;
+      }
       else t = (performance.now() - t0) / 1000; // vista previa sin sonido
       if (t < 0) t = 0;
 
@@ -60,11 +68,11 @@ export default function Player({ video }: { video: PlayerVideo }) {
       const pos = beat / bpp;
       const i = Math.floor(pos) % n;
       const p = pos - Math.floor(pos);
-      const frac = beat - Math.floor(beat);
-      const pulse = Math.exp(-6 * frac) * 0.012; // latido suave en cada beat
+      // Movimiento continuo y lento, sin golpes: lo que va al ritmo es el cambio de foto.
       const m = MOVES[i % MOVES.length](p);
-      // Fundido de 0.7 s entre fotos: la anterior se queda debajo mientras entra la nueva.
-      const fade = Math.min(1, (p * bpp * beatDur) / 0.7);
+      // Fundido de 1.2 s entre fotos: la anterior se queda debajo mientras entra la nueva.
+      const f = Math.min(1, (p * bpp * beatDur) / 1.2);
+      const fade = f * f * (3 - 2 * f);
       const prev = pos >= 1 && fade < 1 && n > 1 ? (i - 1 + n) % n : -1;
       const pm = prev >= 0 ? MOVES[prev % MOVES.length](1) : null;
 
@@ -73,7 +81,7 @@ export default function Player({ video }: { video: PlayerVideo }) {
         if (k === i) {
           el.style.zIndex = "2";
           el.style.opacity = String(pos < 1 ? 1 : fade);
-          el.style.transform = `translate(${m.x}%, ${m.y}%) scale(${m.s + pulse})`;
+          el.style.transform = `translate(${m.x}%, ${m.y}%) scale(${m.s})`;
         } else if (k === prev && pm) {
           el.style.zIndex = "1";
           el.style.opacity = "1";

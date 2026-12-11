@@ -90,7 +90,8 @@ export default function ExportButton({ video }: { video: PlayerVideo }) {
         const pos = t / beatDur / bpp;
         const i = Math.floor(pos) % n;
         const p = pos - Math.floor(pos);
-        const fade = Math.min(1, (p * bpp * beatDur) / 0.7);
+        const f = Math.min(1, (p * bpp * beatDur) / 1.2);
+        const fade = f * f * (3 - 2 * f);
         c.fillStyle = "#000";
         c.fillRect(0, 0, W, H);
         if (pos >= 1 && fade < 1 && n > 1) {
