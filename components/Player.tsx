@@ -113,15 +113,27 @@ export default function Player({ video }: { video: PlayerVideo }) {
     return () => cancelAnimationFrame(raf);
   }, [video, playing, n, bpp]);
 
-  const stop = () => {
+  const starting = useRef(false);
+
+  // Calla todo: el reloj activo, el <audio> y el contexto de audio completo.
+  const silence = () => {
     const c = clock.current;
     if (c?.kind === "synth") c.stop();
-    if (c?.kind === "audio") c.el.pause();
+    audioRef.current?.pause();
+    ctxRef.current?.suspend().catch(() => {});
     clock.current = null;
+  };
+
+  const stop = () => {
+    silence();
     setPlaying(false);
   };
 
   const play = async () => {
+    // Un segundo toque mientras arranca no debe encimar otra música.
+    if (starting.current) return;
+    starting.current = true;
+    silence();
     try {
       if (video.audioUrl && audioRef.current) {
         const el = audioRef.current;
@@ -144,14 +156,35 @@ export default function Player({ video }: { video: PlayerVideo }) {
     } catch {
       clock.current = null;
       setPlaying(false);
+    } finally {
+      starting.current = false;
     }
   };
 
   // Al salir de la página, que no se quede sonando.
-  useEffect(() => () => {
-    const c = clock.current;
-    if (c?.kind === "synth") c.stop();
-    if (c?.kind === "audio") c.el.pause();
+  useEffect(() => {
+    const audio = audioRef.current;
+    const callar = () => {
+      const c = clock.current;
+      if (c?.kind === "synth") c.stop();
+      audio?.pause();
+      ctxRef.current?.suspend().catch(() => {});
+      clock.current = null;
+      setPlaying(false);
+    };
+    // También se calla al cambiar de pestaña o salir de la app.
+    const onHide = () => document.hidden && callar();
+    document.addEventListener("visibilitychange", onHide);
+    window.addEventListener("pagehide", callar);
+    return () => {
+      document.removeEventListener("visibilitychange", onHide);
+      window.removeEventListener("pagehide", callar);
+      const c = clock.current;
+      if (c?.kind === "synth") c.stop();
+      audio?.pause();
+      ctxRef.current?.close().catch(() => {});
+      ctxRef.current = null;
+    };
   }, []);
 
   const caption = video.photos[idx]?.caption;
