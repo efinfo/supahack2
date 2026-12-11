@@ -10,7 +10,7 @@ export default async function Home() {
   const [featured, recientes] = await Promise.all([getFeatured(), getRecientes()]);
 
   return (
-    <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-5 px-4 py-6">
+    <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-5 px-4 py-6">
       <header className="flex flex-col gap-2">
         <p className="text-sm font-bold uppercase tracking-widest text-emerald-400">supahack</p>
         <h1 className="text-4xl font-black leading-[1.05]">
@@ -29,12 +29,26 @@ export default async function Home() {
         ▶ Cómo se usa (45 segundos)
       </Link>
 
+      <ol className="grid grid-cols-3 gap-2 text-center">
+        {[
+          ["📸", "1. Elige tus fotos", "La primera es la portada"],
+          ["🎵", "2. Elige la música", "Incluida o la tuya"],
+          ["🔗", "3. Comparte", "Liga o video para Fotos"],
+        ].map(([emoji, titulo, detalle]) => (
+          <li key={titulo} className="flex flex-col items-center gap-1 rounded-2xl border border-white/10 bg-white/5 px-2 py-3">
+            <span className="text-2xl">{emoji}</span>
+            <span className="text-sm font-bold leading-tight">{titulo}</span>
+            <span className="text-[11px] leading-tight text-white/50">{detalle}</span>
+          </li>
+        ))}
+      </ol>
+
       <MisVideos />
 
       {recientes.length > 0 ? (
         <section className="flex flex-col gap-3">
           <h2 className="text-lg font-bold">Biblioteca de fotovideos</h2>
-          <div className="grid grid-cols-3 gap-2">
+          <div className="grid grid-cols-3 gap-2 md:grid-cols-4">
             {recientes.map((v) => (
               <Link key={v.id} href={`/v/${v.id}`} className="relative aspect-square overflow-hidden rounded-xl bg-white/5">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
