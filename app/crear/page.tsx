@@ -10,17 +10,17 @@ const MAX_FOTOS = 8;
 
 type Picked = { blob: Blob; preview: string };
 
-// Reduce la foto a máximo 1600 px y la convierte a JPEG antes de subirla.
+// Reduce la foto a máximo 1280 px y la convierte a JPEG antes de subirla.
 async function resize(file: File): Promise<Blob> {
   const bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
-  const scale = Math.min(1, 1600 / Math.max(bitmap.width, bitmap.height));
+  const scale = Math.min(1, 1280 / Math.max(bitmap.width, bitmap.height));
   const canvas = document.createElement("canvas");
   canvas.width = Math.round(bitmap.width * scale);
   canvas.height = Math.round(bitmap.height * scale);
   canvas.getContext("2d")!.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
   bitmap.close();
   return new Promise((resolve, reject) =>
-    canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("No se pudo leer la foto"))), "image/jpeg", 0.85),
+    canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("No se pudo leer la foto"))), "image/jpeg", 0.8),
   );
 }
 
@@ -52,6 +52,7 @@ export default function Crear() {
   const [title, setTitle] = useState("");
   const [status, setStatus] = useState("");
   const [error, setError] = useState("");
+  const [loading, setLoading] = useState(0);
   const busy = status !== "";
 
   const onPhotos = async (files: FileList | null) => {
@@ -59,16 +60,18 @@ export default function Crear() {
     setError("");
     const room = MAX_FOTOS - photos.length;
     const list = Array.from(files).slice(0, room);
-    const added: Picked[] = [];
+    // Cada foto aparece en cuanto está lista; las de iCloud pueden tardar en bajar.
+    setLoading(list.length);
     for (const f of list) {
       try {
         const blob = await resize(f);
-        added.push({ blob, preview: URL.createObjectURL(blob) });
+        setPhotos((prev) => [...prev, { blob, preview: URL.createObjectURL(blob) }]);
       } catch {
         setError("Una de las fotos no se pudo leer; prueba con otra.");
       }
+      setLoading((n) => n - 1);
     }
-    setPhotos((prev) => [...prev, ...added]);
+    setLoading(0);
   };
 
   const remove = (k: number) => setPhotos((prev) => prev.filter((_, i) => i !== k));
@@ -77,17 +80,26 @@ export default function Crear() {
     setError("");
     try {
       const id = crypto.randomUUID();
-      setStatus("Subiendo fotos…");
+      let subidas = 0;
+      setStatus(`Subiendo fotos 0/${photos.length}…`);
       const paths = await Promise.all(
         photos.map(async (p, i) => {
           const path = `${id}/${i}.jpg`;
           await subir(path, p.blob, "image/jpeg");
+          subidas++;
+          setStatus(`Subiendo fotos ${subidas}/${photos.length}…`);
           return path;
         }),
       );
 
       let audio_path: string | null = null;
-      let bpm = trackById(track).bpm;
+      const chosen = trackById(track);
+      let bpm = chosen.bpm;
+      let beat_offset = 0;
+      if (!song && chosen.audio) {
+        audio_path = chosen.audio;
+        beat_offset = chosen.offset ?? 0;
+      }
       if (song) {
         setStatus("Subiendo canción…");
         const ext = (song.name.split(".").pop() || "mp3").toLowerCase();
@@ -123,6 +135,7 @@ export default function Crear() {
         track: song ? "propia" : track,
         audio_path,
         bpm,
+        beat_offset,
         beats_per_photo: beats,
       });
       if (error) throw error;
@@ -154,7 +167,13 @@ export default function Crear() {
             </label>
           ) : null}
         </div>
-        <p className="text-sm text-white/50">Hasta {MAX_FOTOS} fotos. Toca una para quitarla.</p>
+        {loading > 0 ? (
+          <p className="animate-pulse rounded-xl bg-emerald-400/15 px-3 py-2 text-sm font-semibold text-emerald-300">
+            Preparando {loading} foto{loading === 1 ? "" : "s"}… si están en iCloud puede tardar un poco.
+          </p>
+        ) : (
+          <p className="text-sm text-white/50">Hasta {MAX_FOTOS} fotos. Toca una para quitarla.</p>
+        )}
       </section>
 
       <section className="flex flex-col gap-3">
@@ -203,7 +222,7 @@ export default function Crear() {
 
       <button
         onClick={create}
-        disabled={busy || photos.length === 0}
+        disabled={busy || loading > 0 || photos.length === 0}
         className="rounded-full bg-emerald-400 px-6 py-4 text-lg font-extrabold text-black disabled:opacity-40"
       >
         {busy ? status : "Hacer mi fotovideo"}

@@ -1,12 +1,16 @@
 // Música generada en el navegador con Web Audio: sin archivos, sin derechos
 // de autor y con tempo exacto, para que las fotos caigan justo en el beat.
 
-export type Track = { id: string; name: string; emoji: string; bpm: number };
+// Las pistas con "audio" son grabaciones guardadas en Storage; "offset" es el segundo del primer pulso.
+export type Track = { id: string; name: string; emoji: string; bpm: number; audio?: string; offset?: number };
 
 export const TRACKS: Track[] = [
   { id: "cumbia", name: "Cumbia", emoji: "🪇", bpm: 96 },
   { id: "fiesta", name: "Fiesta", emoji: "🪩", bpm: 124 },
   { id: "tranqui", name: "Tranqui", emoji: "🌙", bpm: 84 },
+  { id: "tevas", name: "Te Vas", emoji: "💃", bpm: 96, audio: "musica/tevas.mp3", offset: 0.551 },
+  { id: "happier", name: "Happier", emoji: "☀️", bpm: 128, audio: "musica/happier.mp3", offset: 0.075 },
+  { id: "movingup", name: "Moving Up", emoji: "🚀", bpm: 110, audio: "musica/movingup.mp3", offset: 0.122 },
 ];
 
 export const trackById = (id: string) =>
