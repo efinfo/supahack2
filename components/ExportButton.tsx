@@ -96,7 +96,7 @@ export default function ExportButton({ video }: { video: PlayerVideo }) {
         c.fillRect(0, 0, W, H);
         if (pos >= 1 && fade < 1 && n > 1) {
           const prev = (i - 1 + n) % n;
-          drawPhoto(imgs[prev], MOVES[prev % MOVES.length](1), 1);
+          drawPhoto(imgs[prev], MOVES[prev % MOVES.length](1 + p), 1);
         }
         drawPhoto(imgs[i], MOVES[i % MOVES.length](p), pos < 1 ? 1 : fade);
 

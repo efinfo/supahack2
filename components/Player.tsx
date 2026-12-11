@@ -49,6 +49,8 @@ export default function Player({ video }: { video: PlayerVideo }) {
     const t0 = performance.now();
     let vueltas = 0; // segundos acumulados cada vez que la canción vuelve a empezar
     let prevAudio = 0;
+    let base = 0;
+    let perf0 = performance.now();
     const beatDur = 60 / video.bpm;
 
     const tick = () => {
@@ -60,7 +62,14 @@ export default function Player({ video }: { video: PlayerVideo }) {
         const now = c.el.currentTime;
         if (now + 1 < prevAudio) vueltas += Math.round(prevAudio / beatDur) * beatDur;
         prevAudio = now;
-        t = vueltas + now - video.beatOffset;
+        // El reloj del <audio> avanza a saltos; se usa uno fluido y solo se corrige si se desfasa.
+        const real = vueltas + now;
+        const fluido = base + (performance.now() - perf0) / 1000;
+        if (c.el.paused || Math.abs(fluido - real) > 0.15) {
+          base = real;
+          perf0 = performance.now();
+          t = real - video.beatOffset;
+        } else t = fluido - video.beatOffset;
       }
       else t = (performance.now() - t0) / 1000; // vista previa sin sonido
       if (t < 0) t = 0;
@@ -75,7 +84,8 @@ export default function Player({ video }: { video: PlayerVideo }) {
       const f = Math.min(1, (p * bpp * beatDur) / 1.2);
       const fade = f * f * (3 - 2 * f);
       const prev = pos >= 1 && fade < 1 && n > 1 ? (i - 1 + n) % n : -1;
-      const pm = prev >= 0 ? MOVES[prev % MOVES.length](1) : null;
+      // La foto anterior sigue moviéndose mientras se desvanece, para que no se congele.
+      const pm = prev >= 0 ? MOVES[prev % MOVES.length](1 + p) : null;
 
       imgs.current.forEach((el, k) => {
         if (!el) return;
