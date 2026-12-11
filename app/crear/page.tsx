@@ -38,9 +38,9 @@ async function subir(path: string, body: Blob, contentType: string) {
 }
 
 const SPEEDS = [
-  { beats: 2, label: "Rápido" },
-  { beats: 4, label: "Normal" },
-  { beats: 8, label: "Lento" },
+  { beats: 3, label: "Rápido · 3 s" },
+  { beats: 6, label: "Normal · 6 s" },
+  { beats: 9, label: "Lento · 9 s" },
 ];
 
 export default function Crear() {
@@ -48,7 +48,7 @@ export default function Crear() {
   const [photos, setPhotos] = useState<Picked[]>([]);
   const [track, setTrack] = useState(TRACKS[0].id);
   const [song, setSong] = useState<File | null>(null);
-  const [beats, setBeats] = useState(4);
+  const [beats, setBeats] = useState(6); // segundos por foto
   const [title, setTitle] = useState("");
   const [status, setStatus] = useState("");
   const [error, setError] = useState("");
@@ -136,7 +136,8 @@ export default function Crear() {
         audio_path,
         bpm,
         beat_offset,
-        beats_per_photo: beats,
+        // Segundos por foto convertidos a compases completos de 4 pulsos, para cortar en el beat.
+        beats_per_photo: Math.max(4, Math.round((beats * bpm) / 60 / 4) * 4),
       });
       if (error) throw error;
       router.push(`/v/${id}`);

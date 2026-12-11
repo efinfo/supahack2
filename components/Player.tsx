@@ -57,21 +57,29 @@ export default function Player({ video }: { video: PlayerVideo }) {
       const i = Math.floor(pos) % n;
       const p = pos - Math.floor(pos);
       const frac = beat - Math.floor(beat);
-      const pulse = Math.exp(-6 * frac) * 0.045; // golpe en cada beat
+      const pulse = Math.exp(-6 * frac) * 0.012; // latido suave en cada beat
       const m = MOVES[i % MOVES.length](p);
+      // Fundido de 0.7 s entre fotos: la anterior se queda debajo mientras entra la nueva.
+      const fade = Math.min(1, (p * bpp * beatDur) / 0.7);
+      const prev = pos >= 1 && fade < 1 && n > 1 ? (i - 1 + n) % n : -1;
+      const pm = prev >= 0 ? MOVES[prev % MOVES.length](1) : null;
 
       imgs.current.forEach((el, k) => {
         if (!el) return;
         if (k === i) {
-          el.style.opacity = "1";
+          el.style.zIndex = "2";
+          el.style.opacity = String(pos < 1 ? 1 : fade);
           el.style.transform = `translate(${m.x}%, ${m.y}%) scale(${m.s + pulse})`;
+        } else if (k === prev && pm) {
+          el.style.zIndex = "1";
+          el.style.opacity = "1";
+          el.style.transform = `translate(${pm.x}%, ${pm.y}%) scale(${pm.s})`;
         } else {
+          el.style.zIndex = "0";
           el.style.opacity = "0";
         }
       });
-      if (flash.current) {
-        flash.current.style.opacity = String(Math.max(0, 0.5 - p * bpp));
-      }
+      if (flash.current) flash.current.style.opacity = "0";
       if (i !== last) {
         last = i;
         setIdx(i);
@@ -146,20 +154,20 @@ export default function Player({ video }: { video: PlayerVideo }) {
           draggable={false}
         />
       ))}
-      <div ref={flash} className="pointer-events-none absolute inset-0 bg-white" style={{ opacity: 0 }} />
+      <div ref={flash} className="pointer-events-none absolute inset-0 z-[3] bg-white" style={{ opacity: 0 }} />
 
-      <div className="pointer-events-none absolute inset-x-0 top-0 bg-gradient-to-b from-black/70 to-transparent p-4 pb-10">
+      <div className="pointer-events-none absolute inset-x-0 top-0 z-[4] bg-gradient-to-b from-black/70 to-transparent p-4 pb-10">
         <h2 className="text-xl font-extrabold leading-tight text-white drop-shadow">{video.title}</h2>
       </div>
 
       {caption ? (
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 to-transparent p-4 pt-10">
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 z-[4] bg-gradient-to-t from-black/80 to-transparent p-4 pt-10">
           <p className="text-base font-medium text-white drop-shadow">{caption}</p>
         </div>
       ) : null}
 
       {!playing ? (
-        <div className="absolute inset-0 flex items-center justify-center bg-black/25">
+        <div className="absolute inset-0 z-[5] flex items-center justify-center bg-black/25">
           <span className="flex items-center gap-2 rounded-full bg-white px-6 py-3 text-base font-bold text-black shadow-xl">
             ▶ Tocar con música
           </span>
