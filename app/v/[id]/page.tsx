@@ -36,10 +36,15 @@ export default async function VideoPage({ params }: Props) {
       <Link href="/" className="text-sm text-white/60">← supahack</Link>
       {/* En pantallas anchas: video a la izquierda, acciones y Claude a la derecha. */}
       <div className="grid gap-4 md:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] md:items-start">
-        <Player key={video.id} video={toPlayer(video)} />
+        <div className="flex flex-col gap-2">
+          <Player key={video.id} video={toPlayer(video)} />
+          {/* Acciones discretas junto al video, no como botones principales. */}
+          <div className="grid grid-cols-2 items-start gap-2">
+            <ShareButton title={video.title} />
+            <ExportButton key={`x-${video.id}`} video={toPlayer(video)} />
+          </div>
+        </div>
         <div className="flex flex-col gap-4">
-          <ShareButton title={video.title} />
-          <ExportButton key={`x-${video.id}`} video={toPlayer(video)} />
           <ClaudeChat key={`c-${video.id}`} video={video} />
           <Link href="/crear" className="rounded-full border border-white/20 px-6 py-3 text-center text-base font-bold">
             Hacer el mío

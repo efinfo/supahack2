@@ -48,8 +48,8 @@ export default function ShareButton({ title }: { title: string }) {
 
   return (
     <div className="flex flex-col gap-2">
-      <button onClick={share} className="rounded-full bg-emerald-400 px-6 py-4 text-lg font-extrabold text-black">
-        {copied ? "¡Liga copiada!" : "Compartir liga"}
+      <button onClick={share} className="rounded-full border border-white/20 px-3 py-2 text-sm font-semibold text-white/80">
+        {copied ? "¡Liga copiada!" : "🔗 Compartir liga"}
       </button>
       {link ? (
         <input

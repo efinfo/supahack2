@@ -225,12 +225,12 @@ export default function ExportButton({ video }: { video: PlayerVideo }) {
     <section className="flex flex-col gap-2">
       <canvas ref={canvasRef} width={W} height={H} className={recording ? "w-full rounded-2xl" : "hidden"} />
       {file ? (
-        <button onClick={save} className="rounded-full bg-white px-6 py-3 text-base font-bold text-black">
-          Guardar en Fotos o compartir el video
+        <button onClick={save} className="rounded-full bg-white px-3 py-2 text-sm font-bold text-black">
+          ⬇ Guardar en Fotos
         </button>
       ) : (
-        <button onClick={record} disabled={recording} className="rounded-full border border-white/20 px-6 py-3 text-base font-bold disabled:opacity-60">
-          {recording ? `Grabando video… ${Math.round(progress * 100)}%` : "Guardar como video"}
+        <button onClick={record} disabled={recording} className="rounded-full border border-white/20 px-3 py-2 text-sm font-semibold text-white/80 disabled:opacity-60">
+          {recording ? `Grabando video… ${Math.round(progress * 100)}%` : "⬇ Guardar como video"}
         </button>
       )}
       {recording ? <p className="text-center text-xs text-white/50">Se graba en tiempo real; no cierres esta pantalla.</p> : null}
