@@ -2,27 +2,64 @@
 
 import { useState } from "react";
 
+// Copia un texto aunque el navegador no dé permiso de portapapeles.
+async function copiar(text: string) {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    ta.style.position = "fixed";
+    ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.select();
+    let ok = false;
+    try {
+      ok = document.execCommand("copy");
+    } catch {
+      ok = false;
+    }
+    ta.remove();
+    return ok;
+  }
+}
+
 export default function ShareButton({ title }: { title: string }) {
   const [copied, setCopied] = useState(false);
+  const [link, setLink] = useState("");
 
   const share = async () => {
     const url = window.location.href;
-    if (navigator.share) {
+    setLink(url); // la liga queda siempre a la vista, pase lo que pase
+    const ok = await copiar(url);
+    setCopied(ok);
+    setTimeout(() => setCopied(false), 2500);
+    // En teléfono y tableta además se abre la hoja de compartir.
+    const tactil = window.matchMedia("(pointer: coarse)").matches;
+    if (tactil && navigator.share) {
       try {
         await navigator.share({ title, url });
-        return;
       } catch {
-        // el usuario canceló; cae a copiar la liga
+        // cancelado: la liga ya quedó copiada
       }
     }
-    await navigator.clipboard.writeText(url);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
   };
 
   return (
-    <button onClick={share} className="rounded-full bg-emerald-400 px-6 py-4 text-lg font-extrabold text-black">
-      {copied ? "¡Liga copiada!" : "Compartir liga"}
-    </button>
+    <div className="flex flex-col gap-2">
+      <button onClick={share} className="rounded-full bg-emerald-400 px-6 py-4 text-lg font-extrabold text-black">
+        {copied ? "¡Liga copiada!" : "Compartir liga"}
+      </button>
+      {link ? (
+        <input
+          readOnly
+          value={link}
+          onFocus={(e) => e.target.select()}
+          aria-label="Liga del fotovideo"
+          className="rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-center text-sm text-white/80"
+        />
+      ) : null}
+    </div>
   );
 }

@@ -44,6 +44,7 @@ export default function ExportButton({ video }: { video: PlayerVideo }) {
   const [file, setFile] = useState<File | null>(null);
   const [url, setUrl] = useState("");
   const [error, setError] = useState("");
+  const [hint, setHint] = useState("");
   const [W, H] = SIZES[video.aspect ?? "4:5"] ?? SIZES["4:5"];
 
   const record = async () => {
@@ -177,21 +178,27 @@ export default function ExportButton({ video }: { video: PlayerVideo }) {
     }
   };
 
-  // En el teléfono abre la hoja de compartir, donde aparece "Guardar video" (va a Fotos).
+  // En teléfono y tableta abre la hoja de compartir, donde está "Guardar video" (va a Fotos).
+  // En computadora descarga el archivo.
   const save = async () => {
     if (!file) return;
-    if (navigator.canShare?.({ files: [file] })) {
+    const tactil = window.matchMedia("(pointer: coarse)").matches;
+    if (tactil && navigator.canShare?.({ files: [file] })) {
       try {
         await navigator.share({ files: [file], title: video.title });
+        setHint("En la hoja de compartir elige «Guardar video» para que quede en Fotos.");
         return;
-      } catch {
-        // cancelado: queda la descarga directa
+      } catch (e) {
+        if (e instanceof Error && e.name === "AbortError") return;
       }
     }
     const a = document.createElement("a");
     a.href = url;
     a.download = file.name;
+    document.body.appendChild(a);
     a.click();
+    a.remove();
+    setHint(`Se descargó ${file.name}. Ábrelo o arrástralo a Fotos para guardarlo ahí.`);
   };
 
   const recording = progress >= 0;
@@ -208,6 +215,7 @@ export default function ExportButton({ video }: { video: PlayerVideo }) {
         </button>
       )}
       {recording ? <p className="text-center text-xs text-white/50">Se graba en tiempo real; no cierres esta pantalla.</p> : null}
+      {hint ? <p className="text-center text-sm text-emerald-300">{hint}</p> : null}
       {error ? <p className="rounded-xl bg-red-500/15 px-3 py-2 text-sm text-red-300">{error}</p> : null}
     </section>
   );
