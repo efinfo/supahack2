@@ -87,11 +87,30 @@ export default function Crear() {
         bpm = 120;
       }
 
+      // Claude ve las fotos y propone título, orden y pies. Si falla, el fotovideo sale igual.
+      setStatus("Claude está viendo tus fotos…");
+      let finalTitle = title.trim();
+      let finalPhotos: { path: string; caption?: string }[] = paths.map((path) => ({ path }));
+      try {
+        const { data, error } = await Promise.race([
+          supabase.functions.invoke("describir", { body: { id, count: paths.length } }),
+          new Promise<never>((_, reject) => setTimeout(() => reject(new Error("tiempo agotado")), 50_000)),
+        ]);
+        if (error) throw error;
+        const ai = data as { title: string; photos: { index: number; caption: string }[] };
+        if (!finalTitle && ai.title) finalTitle = ai.title;
+        if (Array.isArray(ai.photos) && ai.photos.length === paths.length) {
+          finalPhotos = ai.photos.map((p) => ({ path: paths[p.index], caption: p.caption || undefined }));
+        }
+      } catch (e) {
+        console.warn("Claude no pudo describir las fotos:", e);
+      }
+
       setStatus("Armando tu fotovideo…");
       const { error } = await supabase.from("videos").insert({
         id,
-        title: title.trim() || "Mi fotovideo",
-        photos: paths.map((path) => ({ path })),
+        title: finalTitle || "Mi fotovideo",
+        photos: finalPhotos,
         track: song ? "propia" : track,
         audio_path,
         bpm,
