@@ -6,7 +6,7 @@ import Link from "next/link";
 // Manual de usuario en láminas, con narración de unos 45 segundos.
 const LAMINAS = [
   { emoji: "📸", titulo: "supahack", texto: "Tus fotos bailan con la canción.", voz: "Esto es supahack. Convierte tus fotos en un fotovideo con música, listo para compartir.", seg: 6 },
-  { emoji: "1️⃣", titulo: "Elige tus fotos", texto: "Hasta 8. La número 1 es la portada; acomódalas con ◀ ▶.", voz: "Paso uno. Elige hasta ocho fotos. La primera es la portada, y las acomodas con las flechas.", seg: 7 },
+  { emoji: "1️⃣", titulo: "Elige tus fotos", texto: "Hasta 15. La número 1 es la portada; acomódalas con ◀ ▶.", voz: "Paso uno. Elige hasta quince fotos. La primera es la portada, y las acomodas con las flechas.", seg: 7 },
   { emoji: "2️⃣", titulo: "Elige la música", texto: "Seis pistas incluidas, o sube tu propia canción.", voz: "Paso dos. Elige una de las seis pistas incluidas, o sube tu propia canción.", seg: 6 },
   { emoji: "3️⃣", titulo: "Ritmo y formato", texto: "3, 6 o 9 segundos por foto. 4:5, 1:1, 16:9 o 9:16.", voz: "Paso tres. Decide cuánto dura cada foto y el formato: vertical, cuadrado u horizontal.", seg: 7 },
   { emoji: "✳️", titulo: "Claude ve tus fotos", texto: "Les pone título y pie de foto. Cuéntale de qué son.", voz: "Claude mira tus fotos, les pone título y describe cada una. Si le cuentas de qué son, lo hace mejor.", seg: 7 },

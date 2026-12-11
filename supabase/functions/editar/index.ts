@@ -12,7 +12,7 @@ const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json" } });
 
 // Solo fotos del bucket de este proyecto: <uuid>/<n>.jpg
-const RUTA = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/\d\.jpg$/i;
+const RUTA = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/\d{1,2}\.jpg$/i;
 const MUSICAS = ["igual", "cumbia", "fiesta", "tranqui", "tevas", "happier", "movingup"];
 const FORMATOS = ["4:5", "1:1", "16:9", "9:16"];
 
@@ -65,7 +65,7 @@ Deno.serve(async (req) => {
   }
   const fotosIn = body.fotos as { path: string; caption?: string }[];
   const mensaje = typeof body.mensaje === "string" ? body.mensaje.trim().slice(0, 500) : "";
-  if (!mensaje || !Array.isArray(fotosIn) || fotosIn.length < 1 || fotosIn.length > 8 || !fotosIn.every((f) => typeof f?.path === "string" && RUTA.test(f.path))) {
+  if (!mensaje || !Array.isArray(fotosIn) || fotosIn.length < 1 || fotosIn.length > 15 || !fotosIn.every((f) => typeof f?.path === "string" && RUTA.test(f.path))) {
     return json({ error: "Parámetros inválidos" }, 400);
   }
   const n = fotosIn.length;

@@ -14,7 +14,7 @@ const FORMATOS = [
   { id: "9:16", label: "9:16", hint: "Vertical" },
 ];
 
-const MAX_FOTOS = 8;
+const MAX_FOTOS = 15;
 
 type Picked = { blob: Blob; preview: string };
 
@@ -199,7 +199,7 @@ export default function Crear() {
           <span>1. Tus fotos</span>
           <span className="flex items-center gap-2 text-sm font-normal text-white/60">{photos.length} de {MAX_FOTOS}<span className="transition-transform group-open:rotate-180">▾</span></span>
         </summary>
-        <div className="mt-3 grid grid-cols-4 gap-2">
+        <div className="mt-3 grid grid-cols-4 gap-2 sm:grid-cols-5">
           {photos.map((p, k) => (
             <div key={p.preview} className="flex flex-col gap-1">
               <div className={`relative aspect-square overflow-hidden rounded-xl ${k === 0 ? "ring-2 ring-emerald-400" : ""}`}>
